@@ -1,0 +1,81 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Detalle del Auto</h2>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
+                <div class="md:flex">
+                    <div class="md:w-1/2 h-80 bg-gray-200 flex items-center justify-center">
+                        @if($car->image)
+                        <img src="{{ $car->image }}" alt="{{ $car->brand }} {{ $car->model }}" class="w-full h-full object-cover">
+                        @else
+                        <span class="text-gray-400">Sin imagen</span>
+                        @endif
+                    </div>
+                    <div class="p-6 md:w-1/2">
+                        <h3 class="text-2xl font-bold">{{ $car->brand }} {{ $car->model }}</h3>
+                        <p class="text-gray-500 mb-4">{{ $car->year }} · {{ $car->category->name ?? '' }}</p>
+
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div class="border rounded-lg p-3">
+                                <p class="text-sm text-gray-500">Transmisión</p>
+                                <p class="font-medium">{{ $car->transmission == 'automatic' ? 'Automática' : 'Manual' }}</p>
+                            </div>
+                            <div class="border rounded-lg p-3">
+                                <p class="text-sm text-gray-500">Asientos</p>
+                                <p class="font-medium">{{ $car->seats }}</p>
+                            </div>
+                            <div class="border rounded-lg p-3">
+                                <p class="text-sm text-gray-500">Ubicación</p>
+                                <p class="font-medium">{{ $car->location }}</p>
+                            </div>
+                            <div class="border rounded-lg p-3">
+                                <p class="text-sm text-gray-500">Precio</p>
+                                <p class="font-medium text-indigo-600 text-lg">${{ number_format($car->price_per_day, 2) }}/día</p>
+                            </div>
+                        </div>
+
+                        @if($car->category?->description)
+                        <div class="mb-6">
+                            <p class="font-medium mb-1">Descripción</p>
+                            <p class="text-gray-600 text-sm">{{ $car->category->description }}</p>
+                        </div>
+                        @endif
+
+                        @auth
+                        <form action="{{ route('checkout') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="bookable_type" value="car">
+                            <input type="hidden" name="bookable_id" value="{{ $car->id }}">
+                            <input type="hidden" name="description" value="{{ $car->brand }} {{ $car->model }} - {{ $car->year }}">
+                            <input type="hidden" name="price" value="{{ $car->price_per_day }}">
+                            <input type="hidden" name="quantity" value="1">
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Fecha de Recogida</label>
+                                    <input type="date" name="start_date" class="w-full border rounded-md px-3 py-2" required>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-1">Fecha de Devolución</label>
+                                    <input type="date" name="end_date" class="w-full border rounded-md px-3 py-2" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-lg text-lg font-semibold hover:bg-indigo-700" {{ $car->available_units < 1 ? 'disabled' : '' }}>
+                                {{ $car->available_units < 1 ? 'Sin unidades disponibles' : 'Reservar Ahora' }}
+                            </button>
+                        </form>
+                        @else
+                        <a href="{{ route('login') }}" class="block w-full text-center bg-indigo-600 text-white py-3 rounded-lg text-lg font-semibold hover:bg-indigo-700">
+                            Inicia sesión para reservar
+                        </a>
+                        @endauth
+
+                        <a href="{{ route('cars.index') }}" class="block text-center mt-4 text-gray-600 hover:text-gray-900">← Volver a resultados</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</x-app-layout>
