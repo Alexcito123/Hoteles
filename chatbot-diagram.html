@@ -143,17 +143,17 @@
             }}%%
 
             graph TB
-                subgraph Frontend["🌐 Frontend — TravelEasy Website"]
+                subgraph Frontend["🌐 Frontend — Sitio Web TravelEasy"]
                     direction LR
                     A1[Páginas Blade<br/>HTML + Tailwind + Alpine.js]
-                    A2[Chat Widget<br/>Alpine.js Component]
+                    A2[Chat Widget<br/>Componente Alpine.js]
                     A1 --- A2
                 end
 
-                subgraph Backend["⚙️ Laravel Backend"]
+                subgraph Backend["⚙️ Backend Laravel"]
                     direction TB
-                    B1{{POST /chatbot/ask<br/>GET /chatbot/history}}
-                    B2[ChatBotController<br/>Valida + retorna JSON]
+                    B1{{POST /chatbot/ask<br/>GET /chatbot/historial}}
+                    B2[ChatBotController<br/>Valida y retorna JSON]
                     B3[ChatBotService<br/>Lógica central del chatbot]
 
                     B1 --> B2
@@ -162,11 +162,11 @@
 
                 subgraph Inteligencia["🧠 Motor de Inteligencia"]
                     direction TB
-                    C1[Intent Classifier<br/>Clasifica la intención<br/>del mensaje]
-                    C2[Keyword Matcher<br/>Coincidencia por<br/>palabras clave]
-                    C3[Context Manager<br/>Mantiene estado<br/>de la conversación]
-                    C4[Response Selector<br/>Elige la mejor respuesta]
-                    C5[AI Fallback<br/>OpenAI / LLM local<br/>Solo si no hay match]
+                    C1[Clasificador de<br/>Intenciones]
+                    C2[Coincidencia por<br/>Palabras Clave]
+                    C3[Gestor de<br/>Contexto]
+                    C4[Selector de<br/>Respuesta]
+                    C5[Respaldo IA<br/>OpenAI / LLM local<br/>Solo si no hay match]
                     C6[Embeddings<br/>Búsqueda semántica<br/>por similitud]
 
                     C1 --> C4
@@ -226,10 +226,10 @@
                 participant Widget as 💬 Chat Widget<br/>Alpine.js
                 participant Controller as ⚙️ ChatBotController<br/>Laravel
                 participant Service as 🧠 ChatBotService
-                participant Classifier as 📋 Intent Classifier
-                participant Matcher as 🔍 Keyword Matcher
+                participant Classifier as 📋 Clasificador de<br/>Intenciones
+                participant Matcher as 🔍 Coincidencia de<br/>Palabras Clave
                 participant DB as 🗄️ MySQL
-                participant AI as 🤖 AI Fallback<br/>OpenAI
+                participant AI as 🤖 Respaldo IA<br/>OpenAI
 
                 Note over User,AI: Escenario 1 — Respuesta desde Base de Datos
 
@@ -237,46 +237,46 @@
                 Widget->>Controller: POST /chatbot/ask<br/>{message, session_id}
                 Controller->>Service: procesarMensaje(message)
                 Service->>Classifier: clasificarIntencion(message)
-                Classifier-->>Service: intent = "booking_cancel"<br/>confidence: 0.92
+                Classifier-->>Service: intención = "booking_cancel"<br/>confianza: 0.92
                 Service->>Matcher: buscarRespuesta(intent, keywords)
                 Matcher->>DB: SELECT * FROM chatbot_responses<br/>WHERE intent = "booking_cancel"
-                DB-->>Matcher: Response encontrada<br/>"Para cancelar tu reserva..."
-                Matcher-->>Service: respuesta predefinida<br/>+ confidence: 1.0
+                DB-->>Matcher: Respuesta encontrada<br/>"Para cancelar tu reserva..."
+                Matcher-->>Service: respuesta predefinida<br/>+ confianza: 1.0
                 Service->>DB: INSERT INTO chatbot_messages<br/>(role, message, intent)
                 Service-->>Controller: ResponseDTO{respuesta, intent}
-                Controller-->>Widget: JSON {response, intent,<br/>confidence, source: "db"}
+                Controller-->>Widget: JSON {respuesta, intent,<br/>confianza, origen: "db"}
                 Widget-->>User: Muestra respuesta en burbuja
 
-                Note over User,AI: Escenario 2 — Sin match en DB → AI Fallback
+                Note over User,AI: Escenario 2 — Sin match en DB → Respaldo IA
 
                 User->>Widget: "¿Qué hoteles tienen<br/>piscina y jacuzzi?"
                 Widget->>Controller: POST /chatbot/ask
                 Controller->>Service: procesarMensaje(message)
                 Service->>Classifier: clasificarIntencion(message)
-                Classifier-->>Service: intent = "hotel_info"
+                Classifier-->>Service: intención = "hotel_info"
                 Service->>Matcher: buscarRespuesta(intent,<br/>keywords: piscina, jacuzzi)
                 Matcher->>DB: consultar chatbot_responses
-                DB-->>Matcher: Sin match exacto
-                Matcher-->>Service: sin coincidencia<br/>confidence &lt; 0.5
+                DB-->>Matcher: Sin coincidencia exacta
+                Matcher-->>Service: sin coincidencia<br/>confianza &lt; 0.5
                 Service->>Service: buscarEmbeddings<br/>(búsqueda semántica)
                 alt Embeddings con similitud suficiente
                     Service->>DB: consultar hoteles con<br/>piscina y jacuzzi
                     DB-->>Service: Hotel Paraíso, Gran Bahía
-                else Sin match semántico
+                else Sin coincidencia semántica
                     Service->>AI: generarRespuesta(contexto,<br/>mensaje, historial)
                     AI-->>Service: "Los hoteles con piscina<br/>y jacuzzi son..."
                 end
                 Service->>DB: INSERT INTO chatbot_messages
                 Service-->>Controller: ResponseDTO{respuesta, intent}
-                Controller-->>Widget: JSON {response, intent,<br/>source: "ai" | "semantic"}
-                Widget-->>User: Muestra respuesta +<br/>feedback buttons
+                Controller-->>Widget: JSON {respuesta, intent,<br/>origen: "ia" | "semantico"}
+                Widget-->>User: Muestra respuesta +<br/>botones de feedback
         </pre>
     </div>
 
     <div class="legend">
         <div class="legend-item">
             <div class="legend-color" style="background:#3b82f6;"></div>
-            Frontend / UI
+            Frontend / Interfaz
         </div>
         <div class="legend-item">
             <div class="legend-color" style="background:#8b5cf6;"></div>

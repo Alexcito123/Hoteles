@@ -19,20 +19,23 @@ Usuario → Chat Widget (Alpine.js)
               ↓
          ChatBotService
               ↓
-    ┌─────────────────────┐
-    │  Intent Classifier   │  ← Detecta intención (saludo, reserva, FAQ...)
+     ┌─────────────────────┐
+    │ Clasificador de     │  ← Detecta intención (saludo, reserva, FAQ...)
+    │ Intenciones         │
     └─────────┬───────────┘
               ↓
     ┌─────────────────────┐
-    │   Keyword Matcher   │  ← Busca en chatbot_responses por keywords
+    │ Coincidencia de     │  ← Busca en chatbot_responses por palabras clave
+    │ Palabras Clave      │
     └─────────┬───────────┘
               ↓
     ┌─────────────────────┐
-    │  Response Selector  │
+    │ Selector de         │
+    │ Respuesta           │
     └─────────┬───────────┘
-              ├── ¿Match en DB? → Responde con respuesta predefinida
-              ├── ¿Match parcial? → Embeddings + búsqueda semántica
-              └── ¿Sin match? → AI Fallback (OpenAI / LLM local)
+              ├── ¿Coincidencia en DB? → Responde con respuesta predefinida
+              ├── ¿Coincidencia parcial? → Embeddings + búsqueda semántica
+              └── ¿Sin coincidencia? → Respaldo IA (OpenAI / LLM local)
               ↓
          Guarda en chatbot_messages
               ↓
@@ -44,9 +47,9 @@ Usuario → Chat Widget (Alpine.js)
 | Tier | Método | Costo | % Consultas |
 |------|--------|-------|-------------|
 | 1 | Respuestas predefinidas (DB) | $0 | ~50% |
-| 2 | Keyword Matching | $0 | ~25% |
+| 2 | Coincidencia de Palabras Clave | $0 | ~25% |
 | 3 | Embeddings + búsqueda semántica | Bajo | ~15% |
-| 4 | AI Fallback (OpenAI) | $$$ | ~10% |
+| 4 | Respaldo IA (OpenAI) | $$$ | ~10% |
 
 > **85-90% de consultas resueltas sin llamar a una API externa.**
 
@@ -56,8 +59,8 @@ Usuario → Chat Widget (Alpine.js)
 |-------|-----------|
 | `chatbot_conversations` | Sesiones de conversación por usuario |
 | `chatbot_messages` | Historial de mensajes (user/bot) |
-| `chatbot_responses` | Respuestas predefinidas por intent + keywords |
-| `chatbot_feedback` | Feedback del usuario (útil/no útil) |
+| `chatbot_responses` | Respuestas predefinidas por intención + palabras clave |
+| `chatbot_feedback` | Retroalimentación del usuario (útil/no útil) |
 | `chatbot_embeddings` | Vectores semánticos para búsqueda por similitud |
 
 ### Intenciones principales
@@ -80,7 +83,7 @@ Usuario → Chat Widget (Alpine.js)
 |------|-------------|-------------|
 | **🌐 Frontend** | Páginas Blade, Chat Widget (Alpine.js) | Widget embebido se comunica vía HTTP JSON con el backend |
 | **⚙️ Backend** | ChatBotController, ChatBotService | Recibe peticiones `POST /chatbot/ask`, orquesta la lógica |
-| **🧠 Motor de Inteligencia** | Intent Classifier, Keyword Matcher, Context Manager, Response Selector, Embeddings, AI Fallback | Procesa el mensaje: clasifica intención, busca match en DB, embeddings semánticos, o IA externa |
+| **🧠 Motor de Inteligencia** | Clasificador de Intenciones, Coincidencia de Palabras Clave, Gestor de Contexto, Selector de Respuesta, Embeddings, Respaldo IA | Procesa el mensaje: clasifica intención, busca coincidencia en DB, embeddings semánticos, o IA externa |
 | **🗄️ Base de Datos** | chatbot_responses, chatbot_messages, chatbot_conversations, chatbot_embeddings + tablas existentes | Almacena respuestas predefinidas, historial, vectores semánticos |
 
 ### Flujo entre capas
@@ -91,13 +94,13 @@ Frontend (Chat Widget)
 Backend (Controller → Service)
     ↓
 Motor de Inteligencia
-    ├── Intent Classifier → detecta intención
-    ├── Keyword Matcher → busca en chatbot_responses
-    ├── Response Selector → elige mejor respuesta
-    │   ├── Match en DB → respuesta inmediata
-    │   ├── Match parcial → embeddings + búsqueda semántica
-    │   └── Sin match → AI Fallback (OpenAI)
-    └── Context Manager → mantiene estado de la conversación
+    ├── Clasificador de Intenciones → detecta intención
+    ├── Coincidencia de Palabras Clave → busca en chatbot_responses
+    ├── Selector de Respuesta → elige mejor respuesta
+    │   ├── Coincidencia en DB → respuesta inmediata
+    │   ├── Coincidencia parcial → embeddings + búsqueda semántica
+    │   └── Sin coincidencia → Respaldo IA (OpenAI)
+    └── Gestor de Contexto → mantiene estado de la conversación
     ↓
 Base de Datos → guarda histórico + consulta datos existentes
     ↓
@@ -111,7 +114,8 @@ Backend → devuelve JSON al Frontend
 ### Escenario 1: Respuesta desde Base de Datos (costo $0)
 
 ```
-Usuario                 Chat Widget              ChatBotService          Keyword Matcher         DB
+Usuario                 Chat Widget           ChatBotService       Coincidencia de        DB
+                                                                   Palabras Clave
    │                         │                        │                       │                   │
    │ "¿Cómo cancelo una      │                        │                       │                   │
    │  reserva?"              │                        │                       │                   │
@@ -120,24 +124,24 @@ Usuario                 Chat Widget              ChatBotService          Keyword
    │                         │───────────────────────>│                       │                   │
    │                         │                        │ clasificar intención  │                   │
    │                         │                        │──────────────────────>│                   │
-   │                         │                        │ intent = booking_cancel│                   │
+   │                         │                        │ intención = booking_cancel                 │
    │                         │                        │<──────────────────────│                   │
    │                         │                        │ buscar respuesta      │                   │
    │                         │                        │───────────────────────────────────────────>│
    │                         │                        │ SELECT chatbot_responses                 │
    │                         │                        │<───────────────────────────────────────────│
    │                         │                        │ respuesta predefinida │                   │
-   │                         │ <── JSON response ──── │                       │                   │
+   │                         │ <── JSON con respuesta │                       │                   │
    │ <── muestra respuesta ── │                        │                       │                   │
 ```
 
 **Cuándo ocurre:** Preguntas frecuentes y comunes (FAQ, políticas, contactos, saludos).
 **Ventaja:** Respuesta inmediata, sin consumo de API externa.
 
-### Escenario 2: Sin match → AI Fallback (costo $$$)
+### Escenario 2: Sin coincidencia → Respaldo IA (costo $$$)
 
 ```
-Usuario                 Chat Widget              ChatBotService          AI Fallback (OpenAI)
+Usuario                 Chat Widget           ChatBotService        Respaldo IA (OpenAI)
    │                         │                        │                       │
    │ "Hoteles con piscina    │                        │                       │
    │  y jacuzzi cerca de la  │                        │                       │
@@ -145,18 +149,19 @@ Usuario                 Chat Widget              ChatBotService          AI Fall
    │────────────────────────>│                        │                       │
    │                         │ POST /chatbot/ask      │                       │
    │                         │───────────────────────>│                       │
-   │                         │                        │ intent = hotel_info   │
-   │                         │                        │ sin match en DB       │
+   │                         │                        │ intención = hotel_info│
+   │                         │                        │ sin coincidencia en DB│
    │                         │                        │ intentar embeddings    │
-   │                         │                        │ sin match semántico   │
+   │                         │                        │ sin coincidencia      │
+   │                         │                        │ semántica             │
    │                         │                        │──────────────────────>│
    │                         │                        │ generar respuesta     │
    │                         │                        │ (contexto + historial)│
    │                         │                        │<──────────────────────│
    │                         │                        │ respuesta generada    │
-   │                         │ <── JSON response ──── │                       │
+   │                         │ <── JSON con respuesta │                       │
    │ <── muestra respuesta ── │                        │                       │
-   │    + botón feedback      │                        │                       │
+   │    + botón de feedback   │                        │                       │
 ```
 
 **Cuándo ocurre:** Consultas específicas, combinaciones de filtros, preguntas no cubiertas en FAQ.
@@ -166,36 +171,39 @@ Usuario                 Chat Widget              ChatBotService          AI Fall
 ### Criterio de selección de ruta
 
 ```
-                            ┌──────────────────┐
-                            │  Mensaje usuario  │
-                            └────────┬─────────┘
-                                     ↓
-                            ┌──────────────────┐
-                            │ Intent Classifier │
-                            └────────┬─────────┘
-                                     ↓
-                            ┌──────────────────┐
-                            │ Keyword Matcher   │
-                            └────────┬─────────┘
-                                     ↓
-                          ┌──────────┴──────────┐
-                          ▼                     ▼
-                 ┌──────────────┐     ┌──────────────────┐
-                 │ Match en DB  │     │ Sin match en DB  │
-                 │ confidence≥0.7│     │ confidence<0.7   │
-                 └──────┬───────┘     └────────┬─────────┘
-                        ▼                      ▼
-                 ┌──────────────┐     ┌──────────────────┐
-                 │ Respuesta DB │     │ Embeddings Search│
-                 │ (Tier 1-2)   │     │ (Tier 3)         │
-                 └──────────────┘     └────────┬─────────┘
-                                               ▼
-                                     ┌──────────────────┐
-                                     │ ¿Similitud ≥0.6? │
-                                     └──┬───────┬───────┘
-                                        ▼       ▼
-                                ┌────────┐ ┌────────────┐
-                                │Respuesta│ │ AI Fallback│
-                                │Semántica│ │ (Tier 4)   │
-                                └────────┘ └────────────┘
+                             ┌──────────────────┐
+                             │  Mensaje usuario  │
+                             └────────┬─────────┘
+                                      ↓
+                             ┌──────────────────────┐
+                             │ Clasificador de      │
+                             │ Intenciones          │
+                             └────────┬─────────────┘
+                                      ↓
+                             ┌──────────────────────────┐
+                             │ Coincidencia de Palabras │
+                             │ Clave                    │
+                             └────────┬─────────────────┘
+                                      ↓
+                           ┌──────────┴──────────┐
+                           ▼                     ▼
+                  ┌──────────────────┐     ┌──────────────────┐
+                  │ Coincidencia DB  │     │ Sin coincidencia │
+                  │ confianza ≥ 0.7  │     │ confianza < 0.7  │
+                  └──────┬───────────┘     └────────┬─────────┘
+                         ▼                         ▼
+                  ┌──────────────────┐     ┌──────────────────┐
+                  │ Respuesta DB     │     │ Búsqueda de      │
+                  │ (Tier 1-2)       │     │ Embeddings       │
+                  └──────────────────┘     │ (Tier 3)         │
+                                           └────────┬─────────┘
+                                                    ▼
+                                          ┌──────────────────┐
+                                          │ ¿Similitud ≥ 0.6?│
+                                          └──┬───────┬───────┘
+                                             ▼       ▼
+                                     ┌────────┐ ┌────────────┐
+                                     │Respuesta│ │ Respaldo IA│
+                                     │Semántica│ │ (Tier 4)   │
+                                     └────────┘ └────────────┘
 ```
