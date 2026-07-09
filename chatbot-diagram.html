@@ -218,6 +218,61 @@
         </pre>
     </div>
 
+    <div class="diagram-container" style="margin-top:2rem;">
+        <h2 style="text-align:center; margin-bottom:1rem; color:#f8fafc; font-size:1.3rem;">Diagrama de Interacción — Usuario vs ChatBot</h2>
+        <pre class="mermaid">
+            sequenceDiagram
+                actor User as 👤 Usuario
+                participant Widget as 💬 Chat Widget<br/>Alpine.js
+                participant Controller as ⚙️ ChatBotController<br/>Laravel
+                participant Service as 🧠 ChatBotService
+                participant Classifier as 📋 Intent Classifier
+                participant Matcher as 🔍 Keyword Matcher
+                participant DB as 🗄️ MySQL
+                participant AI as 🤖 AI Fallback<br/>OpenAI
+
+                Note over User,AI: Escenario 1 — Respuesta desde Base de Datos
+
+                User->>Widget: Escribe consulta<br/>"¿Cómo cancelo mi reserva?"
+                Widget->>Controller: POST /chatbot/ask<br/>{message, session_id}
+                Controller->>Service: procesarMensaje(message)
+                Service->>Classifier: clasificarIntencion(message)
+                Classifier-->>Service: intent = "booking_cancel"<br/>confidence: 0.92
+                Service->>Matcher: buscarRespuesta(intent, keywords)
+                Matcher->>DB: SELECT * FROM chatbot_responses<br/>WHERE intent = "booking_cancel"
+                DB-->>Matcher: Response encontrada<br/>"Para cancelar tu reserva..."
+                Matcher-->>Service: respuesta predefinida<br/>+ confidence: 1.0
+                Service->>DB: INSERT INTO chatbot_messages<br/>(role, message, intent)
+                Service-->>Controller: ResponseDTO{respuesta, intent}
+                Controller-->>Widget: JSON {response, intent,<br/>confidence, source: "db"}
+                Widget-->>User: Muestra respuesta en burbuja
+
+                Note over User,AI: Escenario 2 — Sin match en DB → AI Fallback
+
+                User->>Widget: "¿Qué hoteles tienen<br/>piscina y jacuzzi?"
+                Widget->>Controller: POST /chatbot/ask
+                Controller->>Service: procesarMensaje(message)
+                Service->>Classifier: clasificarIntencion(message)
+                Classifier-->>Service: intent = "hotel_info"
+                Service->>Matcher: buscarRespuesta(intent,<br/>keywords: piscina, jacuzzi)
+                Matcher->>DB: consultar chatbot_responses
+                DB-->>Matcher: Sin match exacto
+                Matcher-->>Service: sin coincidencia<br/>confidence &lt; 0.5
+                Service->>Service: buscarEmbeddings<br/>(búsqueda semántica)
+                alt Embeddings con similitud suficiente
+                    Service->>DB: consultar hoteles con<br/>piscina y jacuzzi
+                    DB-->>Service: Hotel Paraíso, Gran Bahía
+                else Sin match semántico
+                    Service->>AI: generarRespuesta(contexto,<br/>mensaje, historial)
+                    AI-->>Service: "Los hoteles con piscina<br/>y jacuzzi son..."
+                end
+                Service->>DB: INSERT INTO chatbot_messages
+                Service-->>Controller: ResponseDTO{respuesta, intent}
+                Controller-->>Widget: JSON {response, intent,<br/>source: "ai" | "semantic"}
+                Widget-->>User: Muestra respuesta +<br/>feedback buttons
+        </pre>
+    </div>
+
     <div class="legend">
         <div class="legend-item">
             <div class="legend-color" style="background:#3b82f6;"></div>
@@ -318,5 +373,45 @@
             </ul>
         </div>
     </div>
+
+    <div style="max-width:1400px; margin:2rem auto 0; display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+        <div class="section">
+            <h2>📐 Diagrama 1 — Arquitectura del Sistema</h2>
+            <p style="color:#cbd5e1; font-size:0.88rem; line-height:1.6; margin-bottom:1rem;">
+                Este diagrama muestra la <strong>arquitectura general</strong> del chatbot y cómo se integra 
+                con el sistema existente de TravelEasy. Está organizado en <strong>4 capas</strong>:
+            </p>
+            <ul>
+                <li><strong>🌐 Frontend</strong> — El Chat Widget (componente de Alpine.js) se嵌入 en las páginas Blade del sitio. Se comunica con el backend vía HTTP JSON.</li>
+                <li><strong>⚙️ Backend</strong> — Laravel recibe las peticiones en <code>POST /chatbot/ask</code> a través de <code>ChatBotController</code>, que delega la lógica a <code>ChatBotService</code>.</li>
+                <li><strong>🧠 Motor de Inteligencia</strong> — Es el núcleo del sistema híbrido. El <code>Intent Classifier</code> detecta la intención del mensaje, el <code>Keyword Matcher</code> busca coincidencias en la DB, el <code>Context Manager</code> mantiene el estado de la conversación, y el <code>Response Selector</code> elige la mejor respuesta. Si no hay match, se recurre a <code>Embeddings</code> (búsqueda semántica local) o al <code>AI Fallback</code> (OpenAI/LLM externo).</li>
+                <li><strong>🗄️ Bases de Datos</strong> — Las tablas nuevas del chatbot (<code>chatbot_responses</code>, <code>chatbot_messages</code>, <code>chatbot_conversations</code>) almacenan el conocimiento predefinido y el historial. Las tablas existentes (<code>hotels</code>, <code>bookings</code>, etc.) se consultan vía Eloquent para respuestas dinámicas.</li>
+            </ul>
+        </div>
+        <div class="section">
+            <h2>💬 Diagrama 2 — Interacción Usuario-ChatBot</h2>
+            <p style="color:#cbd5e1; font-size:0.88rem; line-height:1.6; margin-bottom:1rem;">
+                Este diagrama de secuencia muestra el <strong>flujo paso a paso</strong> de una conversación 
+                entre el usuario y el chatbot, cubriendo los dos escenarios principales:
+            </p>
+            <h3>Escenario 1 — Match en Base de Datos</h3>
+            <ul>
+                <li>El usuario envía una consulta común (ej: "¿Cómo cancelo mi reserva?").</li>
+                <li>El <code>Intent Classifier</code> detecta la intención <strong>booking_cancel</strong> con alta confianza.</li>
+                <li>El <code>Keyword Matcher</code> encuentra una coincidencia exacta en <code>chatbot_responses</code>.</li>
+                <li>Se devuelve la respuesta predefinida sin necesidad de IA externa. <span style="color:#6ee7b7;">(0$ de costo)</span></li>
+            </ul>
+            <h3>Escenario 2 — Sin match → AI Fallback</h3>
+            <ul>
+                <li>El usuario hace una consulta más específica (ej: "Hoteles con piscina y jacuzzi").</li>
+                <li>Se detecta la intención <strong>hotel_info</strong> pero no hay match exacto en respuestas predefinidas.</li>
+                <li>Primero se intenta una <strong>búsqueda semántica</strong> vía embeddings sobre los datos existentes.</li>
+                <li>Si la similitud es suficiente, se responde con datos reales de la DB.</li>
+                <li>Si no, se recurre al <strong>AI Fallback</strong> (OpenAI) que recibe el contexto y el historial para generar una respuesta coherente.</li>
+                <li>El usuario puede calificar la respuesta con los botones de <strong>feedback</strong>.</li>
+            </ul>
+        </div>
+    </div>
+
 </body>
 </html>
