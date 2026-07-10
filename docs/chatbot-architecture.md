@@ -1,10 +1,6 @@
 # Arquitectura del Chatbot — TravelEasy
 
-## Diagrama visual
-
-Abrir `chatbot-diagram.html` en el navegador para ver el diagrama interactivo.
-
----
+**TravelEasy** es una plataforma de viajes desarrollada en Laravel 12 que permite a los usuarios buscar y reservar hoteles, vuelos, autos y paquetes turísticos. El chatbot aquí documentado es un sistema **híbrido** que combina respuestas predefinidas almacenadas en base de datos con inteligencia artificial (OpenAI), priorizando siempre las rutas de menor costo para responder al usuario de forma rápida y eficiente.
 
 ## Resumen de la arquitectura
 
@@ -41,17 +37,6 @@ Usuario → Chat Widget (Alpine.js)
               ↓
          Responde JSON al widget
 ```
-
-### Estrategia de costos (Tiers)
-
-| Tier | Método | Costo | % Consultas |
-|------|--------|-------|-------------|
-| 1 | Respuestas predefinidas (DB) | $0 | ~50% |
-| 2 | Coincidencia de Palabras Clave | $0 | ~25% |
-| 3 | Embeddings + búsqueda semántica | Bajo | ~15% |
-| 4 | Respaldo IA (OpenAI) | $$$ | ~10% |
-
-> **85-90% de consultas resueltas sin llamar a una API externa.**
 
 ### Tablas necesarias
 
