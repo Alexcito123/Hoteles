@@ -34,10 +34,11 @@
                                 <td class="py-2">{{ $flight->available_seats }}</td>
                                 <td class="py-2 text-right">
                                     <a href="{{ route('admin.flights.edit', $flight) }}" class="text-indigo-600 hover:text-indigo-900">Editar</a>
-                                    <form action="{{ route('admin.flights.destroy', $flight) }}" method="POST" class="inline ml-2" onsubmit="return confirm('¿Eliminar?')">
+                                    <form action="{{ route('admin.flights.destroy', $flight) }}" method="POST" class="inline ml-2" id="delete-flight-{{ $flight->id }}">
                                         @csrf @method('DELETE')
-                                        <button class="text-red-600 hover:text-red-900">Eliminar</button>
+                                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-delete-flight-{{ $flight->id }}')" class="text-red-600 hover:text-red-900">Eliminar</button>
                                     </form>
+                                    <x-confirm-modal name="confirm-delete-flight-{{ $flight->id }}" message="¿Eliminar?" formId="delete-flight-{{ $flight->id }}" />
                                 </td>
                             </tr>
                             @endforeach

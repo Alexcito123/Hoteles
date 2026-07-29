@@ -11,7 +11,21 @@
                         <h3 class="text-2xl font-bold">{{ $flight->origin }} → {{ $flight->destination }}</h3>
                         <p class="text-gray-600">{{ $flight->airline->name }} - {{ $flight->flight_number }}</p>
                     </div>
-                    <p class="text-3xl font-bold text-indigo-600">${{ number_format($flight->price, 2) }}</p>
+                    <div class="flex items-center gap-3">
+                        @auth
+                            @unless(Auth::user()->isAdmin())
+                            <form action="{{ route('wishlist.toggle') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="wishlistable_type" value="App\Models\Flight">
+                                <input type="hidden" name="wishlistable_id" value="{{ $flight->id }}">
+                                <button type="submit" class="text-2xl hover:scale-110 transition-transform" title="{{ $wishlisted ? 'Quitar de favoritos' : 'Añadir a favoritos' }}">
+                                    {{ $wishlisted ? '❤️' : '🤍' }}
+                                </button>
+                            </form>
+                            @endunless
+                        @endauth
+                        <p class="text-3xl font-bold text-indigo-600">${{ number_format($flight->price, 2) }}</p>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4 mb-6">
@@ -34,6 +48,9 @@
                 </div>
 
                 @auth
+                    @if(Auth::user()->isAdmin())
+                    <p class="text-center text-gray-500 py-3">Los administradores no pueden realizar reservas.</p>
+                    @else
                     <form action="{{ route('checkout') }}" method="POST">
                         @csrf
                         <input type="hidden" name="bookable_type" value="flight">
@@ -47,6 +64,7 @@
                             {{ $flight->available_seats < 1 ? 'Sin asientos disponibles' : 'Reservar Ahora' }}
                         </button>
                     </form>
+                    @endif
                 @else
                     <a href="{{ route('login') }}" class="block w-full text-center bg-indigo-600 text-white py-3 rounded-lg text-lg font-semibold hover:bg-indigo-700">
                         Inicia sesión para reservar
@@ -55,6 +73,8 @@
 
                 <a href="{{ route('flights.index') }}" class="block text-center mt-4 text-gray-600 hover:text-gray-900">← Volver a resultados</a>
             </div>
+
+            @include('partials.reviews', ['service' => $flight, 'userReview' => $userReview])
         </div>
     </div>
 </x-app-layout>

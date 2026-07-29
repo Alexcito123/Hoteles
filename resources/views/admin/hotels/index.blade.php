@@ -12,6 +12,7 @@
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="border-b">
+                                <th class="text-left py-2">Imagen</th>
                                 <th class="text-left py-2">Nombre</th>
                                 <th class="text-left py-2">Ciudad</th>
                                 <th class="text-left py-2">Estrellas</th>
@@ -23,6 +24,11 @@
                         <tbody>
                             @foreach($hotels as $hotel)
                             <tr class="border-b">
+                                <td class="py-2">
+                                    @if($hotel->main_image)
+                                        <img src="{{ str_starts_with($hotel->main_image, 'http') ? $hotel->main_image : asset('storage/' . $hotel->main_image) }}" class="h-10 w-10 object-cover rounded">
+                                    @endif
+                                </td>
                                 <td class="py-2">{{ $hotel->name }}</td>
                                 <td class="py-2">{{ $hotel->city }}</td>
                                 <td class="py-2">{{ str_repeat('★', $hotel->stars) }}</td>
@@ -31,18 +37,16 @@
                                 <td class="py-2 text-right">
                                     <a href="{{ route('admin.hotels.show', $hotel) }}" class="text-gray-600 hover:text-gray-900 mr-2">Ver</a>
                                     <a href="{{ route('admin.hotels.edit', $hotel) }}" class="text-indigo-600 hover:text-indigo-900">Editar</a>
-                                    <form action="{{ route('admin.hotels.destroy', $hotel) }}" method="POST" class="inline ml-2" onsubmit="return confirm('¿Eliminar?')">
+                                    <form action="{{ route('admin.hotels.destroy', $hotel) }}" method="POST" class="inline ml-2" id="delete-hotel-{{ $hotel->id }}">
                                         @csrf @method('DELETE')
-                                        <button class="text-red-600 hover:text-red-900">Eliminar</button>
+                                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-delete-hotel-{{ $hotel->id }}')" class="text-red-600 hover:text-red-900">Eliminar</button>
                                     </form>
+                                    <x-confirm-modal name="confirm-delete-hotel-{{ $hotel->id }}" message="¿Eliminar?" formId="delete-hotel-{{ $hotel->id }}" />
                                 </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="mt-4">
-                        {{ $hotels->links() }}
-                    </div>
                 </div>
             </div>
         </div>

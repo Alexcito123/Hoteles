@@ -17,7 +17,7 @@
                     <div>
                         <p class="text-sm text-gray-500">Estado</p>
                         <span class="px-3 py-1 text-sm rounded {{ $booking->status == 'confirmed' ? 'bg-green-100 text-green-800' : ($booking->status == 'cancelled' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800') }}">
-                            {{ ucfirst($booking->status) }}
+                            {{ $booking->status === 'paid' ? 'Pagada' : ($booking->status === 'confirmed' ? 'Confirmada' : ($booking->status === 'cancelled' ? 'Cancelada' : ($booking->status === 'pending' ? 'Pendiente' : ucfirst($booking->status)))) }}
                         </span>
                     </div>
                     <div class="text-right">
@@ -67,9 +67,19 @@
                         </div>
                         <div>
                             <p class="text-gray-500">Estado</p>
-                            <p class="font-medium text-green-600">{{ ucfirst($booking->payment->status) }}</p>
+                            <p class="font-medium text-green-600">{{ $booking->payment->status === 'completed' ? 'Completado' : ucfirst($booking->payment->status) }}</p>
                         </div>
                     </div>
+                    @if($booking->invoice)
+                    <div class="mt-3 flex gap-2">
+                        <a href="{{ route('invoices.show', $booking) }}" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">
+                            Ver Factura
+                        </a>
+                        <a href="{{ route('invoices.download', $booking) }}" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">
+                            Descargar PDF
+                        </a>
+                    </div>
+                    @endif
                 </div>
                 @endif
 
@@ -83,12 +93,13 @@
 
                 @if(in_array($booking->status, ['pending', 'confirmed']))
                 <div class="border-t pt-4 mt-4">
-                    <form action="{{ route('bookings.cancel', $booking) }}" method="POST" onsubmit="return confirm('¿Estás seguro de cancelar esta reserva?')">
+                    <form action="{{ route('bookings.cancel', $booking) }}" method="POST" id="cancel-booking-{{ $booking->id }}">
                         @csrf @method('PUT')
                         <label class="block text-sm font-medium mb-1">Motivo de cancelación</label>
                         <textarea name="reason" rows="2" class="w-full border rounded-md px-3 py-2 mb-2" required></textarea>
-                        <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm hover:bg-red-700">Cancelar Reserva</button>
+                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-cancel-booking-{{ $booking->id }}')" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm hover:bg-red-700">Cancelar Reserva</button>
                     </form>
+                    <x-confirm-modal name="confirm-cancel-booking-{{ $booking->id }}" title="Cancelar reserva" message="¿Estás seguro de cancelar esta reserva?" confirmText="Sí, cancelar" cancelText="No, mantener" confirmClass="bg-red-600 hover:bg-red-700 focus:ring-red-500" formId="cancel-booking-{{ $booking->id }}" />
                 </div>
                 @endif
 

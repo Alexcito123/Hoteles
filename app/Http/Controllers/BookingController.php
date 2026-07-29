@@ -14,13 +14,22 @@ use App\Models\LoyaltyPoint;
 use App\Models\PointTransaction;
 use App\Models\Notification;
 use App\Models\Cancellation;
+use App\Models\Coupon;
+use App\Models\CouponUsage;
+use App\Models\Invoice;
+use App\Mail\BookingConfirmation;
+use App\Mail\BookingCancellation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class BookingController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->isAdmin()) {
+            abort(403, 'Los administradores no pueden ver reservas de clientes.');
+        }
         $bookings = auth()->user()->bookings()->with('items', 'payment')->latest()->paginate(10);
         return view('bookings.index', compact('bookings'));
     }
@@ -36,6 +45,18 @@ class BookingController extends Controller
 
     public function checkout(Request $request)
     {
+        if (auth()->user()->isAdmin()) {
+            abort(403, 'Los administradores no pueden realizar reservas.');
+        }
+
+        if ($request->isMethod('get') && session('checkout_data')) {
+            return view('bookings.checkout', session('checkout_data'));
+        }
+
+        if ($request->isMethod('get')) {
+            return redirect()->route('flights.index');
+        }
+
         if ($request->type === 'package') {
             $package = Package::with('items.bookable')->findOrFail($request->package_id);
 
@@ -55,9 +76,13 @@ class BookingController extends Controller
             }
 
             $total = $package->total_price;
-            $pointsEarned = (int) floor($total / 10);
+            $pointsEarned = session('applied_coupon') ? 0 : (int) floor($total / 10);
+            $userLoyalty = LoyaltyPoint::where('user_id', auth()->id())->first();
 
-            return view('bookings.checkout', compact('package', 'total', 'pointsEarned'));
+            $checkoutData = compact('package', 'total', 'pointsEarned', 'userLoyalty');
+            session()->put('checkout_data', $checkoutData);
+
+            return view('bookings.checkout', $checkoutData);
         }
 
         $validated = $request->validate([
@@ -96,7 +121,7 @@ class BookingController extends Controller
 
         $unitPrice = $validated['price'];
         $total = $unitPrice * $validated['quantity'] * $days;
-        $pointsEarned = (int) floor($total / 10);
+        $pointsEarned = session('applied_coupon') ? 0 : (int) floor($total / 10);
 
         $relatedPackages = Package::whereHas('items', function ($q) use ($modelClass, $validated) {
             $q->where('bookable_type', $modelClass)
@@ -106,13 +131,47 @@ class BookingController extends Controller
           ->with('items.bookable')
           ->get();
 
-        return view('bookings.checkout', compact(
-            'validated', 'bookable', 'modelClass', 'days', 'unitPrice', 'total', 'pointsEarned', 'relatedPackages'
-        ));
+        $userLoyalty = LoyaltyPoint::where('user_id', auth()->id())->first();
+        $checkoutData = compact('validated', 'bookable', 'modelClass', 'days', 'unitPrice', 'total', 'pointsEarned', 'relatedPackages', 'userLoyalty');
+        session()->put('checkout_data', $checkoutData);
+
+        return view('bookings.checkout', $checkoutData);
     }
 
     public function pay(Request $request)
     {
+        if (auth()->user()->isAdmin()) {
+            abort(403, 'Los administradores no pueden realizar pagos.');
+        }
+
+        if ($request->filled('coupon_id')) {
+            $coupon = Coupon::find($request->coupon_id);
+            if (!$coupon || !$coupon->isValid(auth()->id(), (float)$request->total)) {
+                session()->forget('applied_coupon');
+                return back()->withErrors(['coupon' => 'El cupón ya no es válido.'])->withInput();
+            }
+            $expectedDiscount = $coupon->calculateDiscount((float)$request->total);
+            if (abs($expectedDiscount - (float)$request->coupon_discount) > 0.01) {
+                session()->forget('applied_coupon');
+                return back()->withErrors(['coupon' => 'Error en el descuento del cupón.'])->withInput();
+            }
+        }
+
+        $pointsRedeemed = (int) ($request->points_redeemed ?? 0);
+        $pointsDiscount = (float) ($request->points_discount ?? 0);
+        $couponDiscount = (float) ($request->coupon_discount ?? 0);
+
+        if ($pointsRedeemed > 0) {
+            $loyalty = LoyaltyPoint::where('user_id', auth()->id())->first();
+            if (!$loyalty || $loyalty->points < $pointsRedeemed) {
+                return back()->withErrors(['points' => 'No tienes suficientes puntos.'])->withInput();
+            }
+            $expectedPointsDiscount = $pointsRedeemed / 10;
+            if (abs($expectedPointsDiscount - $pointsDiscount) > 0.01) {
+                return back()->withErrors(['points' => 'Error en el cálculo del descuento de puntos.'])->withInput();
+            }
+        }
+
         if ($request->type === 'package') {
             $package = Package::with('items.bookable')->findOrFail($request->package_id);
 
@@ -143,6 +202,9 @@ class BookingController extends Controller
                 return back()->with('error', 'Error en el cálculo del total. Intenta de nuevo.');
             }
 
+            $bookingTotal = $validated['total'] - $couponDiscount;
+            $cardAmount = $bookingTotal - $pointsDiscount;
+
             $transactionId = 'TXN-' . strtoupper(Str::random(12));
 
             $booking = Booking::create([
@@ -151,7 +213,7 @@ class BookingController extends Controller
                 'status' => 'confirmed',
                 'start_date' => now(),
                 'end_date' => now()->addDays(7),
-                'total' => $validated['total'],
+                'total' => $bookingTotal,
             ]);
 
             foreach ($package->items as $item) {
@@ -188,28 +250,48 @@ class BookingController extends Controller
             Payment::create([
                 'user_id' => auth()->id(),
                 'booking_id' => $booking->id,
-                'amount' => $validated['total'],
+                'amount' => $cardAmount,
                 'payment_method' => 'card',
                 'status' => 'completed',
                 'transaction_id' => $transactionId,
                 'card_last_four' => substr($validated['card_number'], -4),
             ]);
 
-            $pointsEarned = (int) floor($validated['total'] / 10);
             $loyalty = LoyaltyPoint::firstOrCreate(
                 ['user_id' => auth()->id()],
-                ['points' => 0]
+                ['points' => 0, 'total_earned' => 0, 'tier' => LoyaltyPoint::TIER_BRONZE]
             );
-            $loyalty->increment('points', $pointsEarned);
 
-            PointTransaction::create([
-                'user_id' => auth()->id(),
-                'points' => $pointsEarned,
-                'type' => 'earned',
-                'concept' => "Paquete #{$booking->booking_number}",
-                'reference_type' => Booking::class,
-                'reference_id' => $booking->id,
-            ]);
+            if ($pointsRedeemed > 0) {
+                $loyalty->decrement('points', $pointsRedeemed);
+                PointTransaction::create([
+                    'user_id' => auth()->id(),
+                    'points' => -$pointsRedeemed,
+                    'type' => 'redeemed',
+                    'concept' => "Canje en paquete #{$booking->booking_number}",
+                    'reference_type' => Booking::class,
+                    'reference_id' => $booking->id,
+                ]);
+            }
+
+            $multiplier = LoyaltyPoint::multiplier($loyalty->tier);
+            $pointsEarned = $request->filled('coupon_id') ? 0 : (int) floor((($validated['total'] - $couponDiscount) / 10) * $multiplier);
+            if ($pointsEarned > 0) {
+                $loyalty->increment('points', $pointsEarned);
+                $loyalty->increment('total_earned', (int) floor(($validated['total'] - $couponDiscount) / 10));
+                $loyalty->recalculateTier();
+
+                PointTransaction::create([
+                    'user_id' => auth()->id(),
+                    'points' => $pointsEarned,
+                    'type' => 'earned',
+                    'concept' => "Paquete #{$booking->booking_number}",
+                    'reference_type' => Booking::class,
+                    'reference_id' => $booking->id,
+                ]);
+            }
+
+            $loyalty->update(['last_activity_at' => now()]);
 
             Notification::create([
                 'user_id' => auth()->id(),
@@ -217,9 +299,41 @@ class BookingController extends Controller
                 'message' => "Reserva de paquete #{$booking->booking_number} confirmada. Pago {$transactionId} aprobado. Ganaste {$pointsEarned} puntos.",
             ]);
 
+            if ($request->filled('coupon_id')) {
+                CouponUsage::create([
+                    'coupon_id' => $request->coupon_id,
+                    'user_id' => auth()->id(),
+                    'booking_id' => $booking->id,
+                ]);
+                session()->forget('applied_coupon');
+            }
+
+            $totalDiscount = $couponDiscount + $pointsDiscount;
+            $itemsTotal = $booking->items->sum(fn($i) => $i->price * $i->quantity);
+            $booking->invoice()->create([
+                'invoice_number' => Invoice::generateNumber(),
+                'subtotal' => $itemsTotal,
+                'discount' => $totalDiscount,
+                'tax' => 0,
+                'total' => $booking->total,
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            try {
+                Mail::to($booking->user->email)->send(new BookingConfirmation($booking));
+            } catch (\Exception $e) {
+                \Illuminate\Support\Facades\Log::warning('Error enviando correo de confirmación: ' . $e->getMessage());
+            }
+
+            session()->forget('checkout_data');
+            session()->forget('applied_coupon');
+
             return redirect()->route('bookings.show', $booking)
                 ->with('success', "Pago exitoso. Reserva de paquete #{$booking->booking_number} confirmada.");
         }
+
+        session()->forget('checkout_data');
 
         $validated = $request->validate([
             'bookable_type' => 'required|in:flight,hotel_room,car',
@@ -266,6 +380,9 @@ class BookingController extends Controller
             return back()->with('error', 'Error en el cálculo del total. Intenta de nuevo.');
         }
 
+        $bookingTotal = $validated['total'] - $couponDiscount;
+        $cardAmount = $bookingTotal - $pointsDiscount;
+
         $transactionId = 'TXN-' . strtoupper(Str::random(12));
 
         $booking = Booking::create([
@@ -274,7 +391,7 @@ class BookingController extends Controller
             'status' => 'confirmed',
             'start_date' => $validated['start_date'],
             'end_date' => $validated['end_date'],
-            'total' => $validated['total'],
+            'total' => $bookingTotal,
         ]);
 
         BookingItem::create([
@@ -289,7 +406,7 @@ class BookingController extends Controller
         Payment::create([
             'user_id' => auth()->id(),
             'booking_id' => $booking->id,
-            'amount' => $validated['total'],
+            'amount' => $cardAmount,
             'payment_method' => 'card',
             'status' => 'completed',
             'transaction_id' => $transactionId,
@@ -302,27 +419,76 @@ class BookingController extends Controller
             'car' => $bookable->decrement('available_units', $validated['quantity']),
         };
 
-        $pointsEarned = (int) floor($validated['total'] / 10);
         $loyalty = LoyaltyPoint::firstOrCreate(
             ['user_id' => auth()->id()],
-            ['points' => 0]
+            ['points' => 0, 'total_earned' => 0, 'tier' => LoyaltyPoint::TIER_BRONZE]
         );
-        $loyalty->increment('points', $pointsEarned);
 
-        PointTransaction::create([
-            'user_id' => auth()->id(),
-            'points' => $pointsEarned,
-            'type' => 'earned',
-            'concept' => "Reserva #{$booking->booking_number}",
-            'reference_type' => Booking::class,
-            'reference_id' => $booking->id,
-        ]);
+        if ($pointsRedeemed > 0) {
+            $loyalty->decrement('points', $pointsRedeemed);
+            PointTransaction::create([
+                'user_id' => auth()->id(),
+                'points' => -$pointsRedeemed,
+                'type' => 'redeemed',
+                'concept' => "Canje en reserva #{$booking->booking_number}",
+                'reference_type' => Booking::class,
+                'reference_id' => $booking->id,
+            ]);
+        }
+
+        $multiplier = LoyaltyPoint::multiplier($loyalty->tier);
+        $pointsEarned = $request->filled('coupon_id') ? 0 : (int) floor((($validated['total'] - $couponDiscount) / 10) * $multiplier);
+        if ($pointsEarned > 0) {
+            $loyalty->increment('points', $pointsEarned);
+            $loyalty->increment('total_earned', (int) floor(($validated['total'] - $couponDiscount) / 10));
+            $loyalty->recalculateTier();
+
+            PointTransaction::create([
+                'user_id' => auth()->id(),
+                'points' => $pointsEarned,
+                'type' => 'earned',
+                'concept' => "Reserva #{$booking->booking_number}",
+                'reference_type' => Booking::class,
+                'reference_id' => $booking->id,
+            ]);
+        }
+
+        $loyalty->update(['last_activity_at' => now()]);
 
         Notification::create([
             'user_id' => auth()->id(),
             'type' => 'booking_confirmed',
             'message' => "Reserva #{$booking->booking_number} confirmada. Pago {$transactionId} aprobado. Ganaste {$pointsEarned} puntos.",
         ]);
+
+        if ($request->filled('coupon_id')) {
+            CouponUsage::create([
+                'coupon_id' => $request->coupon_id,
+                'user_id' => auth()->id(),
+                'booking_id' => $booking->id,
+            ]);
+            session()->forget('applied_coupon');
+        }
+
+        $totalDiscount = $couponDiscount + $pointsDiscount;
+        $itemsTotal = $booking->items->sum(fn($i) => $i->price * $i->quantity);
+        $booking->invoice()->create([
+            'invoice_number' => Invoice::generateNumber(),
+            'subtotal' => $itemsTotal,
+            'discount' => $totalDiscount,
+            'tax' => 0,
+            'total' => $booking->total,
+            'status' => 'paid',
+            'paid_at' => now(),
+        ]);
+
+        try {
+            Mail::to($booking->user->email)->send(new BookingConfirmation($booking));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Error enviando correo de confirmación: ' . $e->getMessage());
+        }
+
+        session()->forget('checkout_data');
 
         return redirect()->route('bookings.show', $booking)
             ->with('success', "Pago exitoso. Reserva #{$booking->booking_number} confirmada.");
@@ -367,6 +533,44 @@ class BookingController extends Controller
             'message' => "Reserva #{$booking->booking_number} cancelada.",
         ]);
 
+        try {
+            Mail::to($booking->user->email)->send(new BookingCancellation($booking));
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Error enviando correo de cancelación: ' . $e->getMessage());
+        }
+
         return back()->with('success', 'Reserva cancelada.');
+    }
+
+    public function applyCoupon(Request $request)
+    {
+        $request->validate([
+            'coupon_code' => 'required|string|max:50',
+            'total' => 'required|numeric|min:0',
+        ]);
+
+        $coupon = Coupon::where('code', strtoupper($request->coupon_code))->first();
+
+        if (!$coupon || !$coupon->isValid(auth()->id(), $request->total)) {
+            return back()->withErrors(['coupon' => 'El cupón no es válido o ha expirado.'])->withInput();
+        }
+
+        $discount = $coupon->calculateDiscount($request->total);
+        $finalTotal = $request->total - $discount;
+
+        session()->put('applied_coupon', [
+            'coupon_id' => $coupon->id,
+            'code' => $coupon->code,
+            'discount' => $discount,
+            'final_total' => $finalTotal,
+        ]);
+
+        return back()->with('success', "Cupón {$coupon->code} aplicado. Descuento: \$" . number_format($discount, 2));
+    }
+
+    public function removeCoupon()
+    {
+        session()->forget('applied_coupon');
+        return back()->with('success', 'Cupón eliminado.');
     }
 }

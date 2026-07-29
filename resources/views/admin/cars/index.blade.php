@@ -12,6 +12,7 @@
                     <table class="w-full text-sm">
                         <thead>
                             <tr class="border-b">
+                                <th class="text-left py-2">Imagen</th>
                                 <th class="text-left py-2">Marca</th>
                                 <th class="text-left py-2">Modelo</th>
                                 <th class="text-left py-2">Año</th>
@@ -24,6 +25,11 @@
                         <tbody>
                             @foreach($cars as $car)
                             <tr class="border-b">
+                                <td class="py-2">
+                                    @if($car->image)
+                                        <img src="{{ str_starts_with($car->image, 'http') ? $car->image : asset('storage/' . $car->image) }}" class="h-10 w-10 object-cover rounded">
+                                    @endif
+                                </td>
                                 <td class="py-2">{{ $car->brand }}</td>
                                 <td class="py-2">{{ $car->model }}</td>
                                 <td class="py-2">{{ $car->year }}</td>
@@ -32,16 +38,16 @@
                                 <td class="py-2">{{ $car->available_units }}</td>
                                 <td class="py-2 text-right">
                                     <a href="{{ route('admin.cars.edit', $car) }}" class="text-indigo-600 hover:text-indigo-900">Editar</a>
-                                    <form action="{{ route('admin.cars.destroy', $car) }}" method="POST" class="inline ml-2" onsubmit="return confirm('¿Eliminar?')">
+                                    <form action="{{ route('admin.cars.destroy', $car) }}" method="POST" class="inline ml-2" id="delete-car-{{ $car->id }}">
                                         @csrf @method('DELETE')
-                                        <button class="text-red-600 hover:text-red-900">Eliminar</button>
+                                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-delete-car-{{ $car->id }}')" class="text-red-600 hover:text-red-900">Eliminar</button>
                                     </form>
+                                    <x-confirm-modal name="confirm-delete-car-{{ $car->id }}" message="¿Eliminar?" formId="delete-car-{{ $car->id }}" />
                                 </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="mt-4">{{ $cars->links() }}</div>
                 </div>
             </div>
         </div>

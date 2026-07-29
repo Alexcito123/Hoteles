@@ -26,10 +26,11 @@
                                 <td class="py-2">{{ $category->cars_count }}</td>
                                 <td class="py-2 text-right">
                                     <a href="{{ route('admin.car-categories.edit', $category) }}" class="text-indigo-600 hover:text-indigo-900">Editar</a>
-                                    <form action="{{ route('admin.car-categories.destroy', $category) }}" method="POST" class="inline ml-2" onsubmit="return confirm('¿Eliminar?')">
+                                    <form action="{{ route('admin.car-categories.destroy', $category) }}" method="POST" class="inline ml-2" id="delete-category-{{ $category->id }}">
                                         @csrf @method('DELETE')
-                                        <button class="text-red-600 hover:text-red-900">Eliminar</button>
+                                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-delete-category-{{ $category->id }}')" class="text-red-600 hover:text-red-900">Eliminar</button>
                                     </form>
+                                    <x-confirm-modal name="confirm-delete-category-{{ $category->id }}" message="¿Eliminar?" formId="delete-category-{{ $category->id }}" />
                                 </td>
                             </tr>
                             @endforeach

@@ -19,11 +19,15 @@ class ProfileController extends Controller
         $user = $request->user();
         $loyaltyPoints = $user->loyaltyPoint;
         $pointTransactions = $user->pointTransactions()->latest()->take(10)->get();
+        $tier = $loyaltyPoints?->tier ?? \App\Models\LoyaltyPoint::TIER_BRONZE;
+        $progress = \App\Models\LoyaltyPoint::tierProgress($loyaltyPoints?->total_earned ?? 0);
 
         return view('profile.edit', [
             'user' => $user,
             'loyaltyPoints' => $loyaltyPoints,
             'pointTransactions' => $pointTransactions,
+            'tier' => $tier,
+            'progress' => $progress,
         ]);
     }
 

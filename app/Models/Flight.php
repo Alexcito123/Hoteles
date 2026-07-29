@@ -22,8 +22,6 @@ class Flight extends Model
     {
         return [
             'departure_date' => 'date',
-            'departure_time' => 'datetime:H:i',
-            'arrival_time' => 'datetime:H:i',
         ];
     }
 
@@ -35,5 +33,10 @@ class Flight extends Model
     public function bookingItems()
     {
         return $this->morphMany(BookingItem::class, 'bookable');
+    }
+
+    public function reviews()
+    {
+        return $this->morphMany(Review::class, 'reviewable');
     }
 }

@@ -15,6 +15,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
+        <style>[x-cloak] { display: none !important; }</style>
         <div class="min-h-screen bg-gray-100">
             @include('layouts.navigation')
 
@@ -32,5 +33,13 @@
                 {{ $slot }}
             </main>
         </div>
+
+        @auth
+            @unless(Auth::user()->isAdmin())
+                <x-chatbot />
+            @endunless
+        @endauth
+
+        @stack('scripts')
     </body>
 </html>

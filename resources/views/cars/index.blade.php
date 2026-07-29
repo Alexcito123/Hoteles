@@ -38,7 +38,7 @@
                             <div class="border rounded-lg overflow-hidden hover:shadow-md transition">
                                 <div class="h-48 bg-gray-200 flex items-center justify-center">
                                     @if($car->image)
-                                    <img src="{{ $car->image }}" alt="{{ $car->brand }} {{ $car->model }}" class="w-full h-full object-cover">
+                                    <img src="{{ str_starts_with($car->image, 'http') ? $car->image : asset('storage/' . $car->image) }}" alt="{{ $car->brand }} {{ $car->model }}" class="w-full h-full object-cover">
                                     @else
                                     <span class="text-gray-400">Sin imagen</span>
                                     @endif

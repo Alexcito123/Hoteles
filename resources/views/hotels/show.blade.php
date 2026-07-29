@@ -9,13 +9,29 @@
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 @if($hotel->main_image)
-                <img src="{{ $hotel->main_image }}" alt="{{ $hotel->name }}" class="w-full h-64 object-cover">
+                <img src="{{ str_starts_with($hotel->main_image, 'http') ? $hotel->main_image : asset('storage/' . $hotel->main_image) }}" alt="{{ $hotel->name }}" class="w-full h-64 object-cover">
                 @else
                 <div class="w-full h-64 bg-gray-200 flex items-center justify-center text-gray-400">Sin imagen</div>
                 @endif
                 <div class="p-6">
-                    <h3 class="text-2xl font-bold">{{ $hotel->name }}</h3>
-                    <p class="text-yellow-500">{{ str_repeat('★', $hotel->stars) }}</p>
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <h3 class="text-2xl font-bold">{{ $hotel->name }}</h3>
+                            <p class="text-yellow-500">{{ str_repeat('★', $hotel->stars) }}</p>
+                        </div>
+                        @auth
+                            @unless(Auth::user()->isAdmin())
+                            <form action="{{ route('wishlist.toggle') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="wishlistable_type" value="App\Models\Hotel">
+                                <input type="hidden" name="wishlistable_id" value="{{ $hotel->id }}">
+                                <button type="submit" class="text-2xl hover:scale-110 transition-transform" title="{{ $wishlisted ? 'Quitar de favoritos' : 'Añadir a favoritos' }}">
+                                    {{ $wishlisted ? '❤️' : '🤍' }}
+                                </button>
+                            </form>
+                            @endunless
+                        @endauth
+                    </div>
                     <p class="text-gray-500">{{ $hotel->city }}, {{ $hotel->country }}</p>
 
                     @if($hotel->description)
@@ -58,21 +74,27 @@
                                         <td class="py-2 font-semibold text-indigo-600">${{ number_format($room->price_per_night, 2) }}</td>
                                         <td class="py-2">{{ $room->available_rooms }}</td>
                                         <td class="py-2 text-right">
-                                            @if($room->available_rooms > 0)
+                                            @auth
+                                            @if(Auth::user()->isAdmin())
+                                            <span class="text-gray-400 text-xs">Admin</span>
+                                            @elseif($room->available_rooms > 0)
                                              <form action="{{ route('checkout') }}" method="POST" class="flex items-center gap-2">
-                                                 @csrf
-                                                 <input type="hidden" name="bookable_type" value="hotel_room">
-                                                 <input type="hidden" name="bookable_id" value="{{ $room->id }}">
-                                                 <input type="hidden" name="description" value="{{ $hotel->name }} - {{ ucfirst($room->type) }}">
-                                                 <input type="hidden" name="price" value="{{ $room->price_per_night }}">
-                                                 <input type="hidden" name="quantity" value="1">
-                                                 <input type="date" name="start_date" class="border rounded px-2 py-1 text-xs w-28" required>
-                                                 <input type="date" name="end_date" class="border rounded px-2 py-1 text-xs w-28" required>
-                                                 <button type="submit" class="bg-indigo-600 text-white px-3 py-1.5 rounded-md text-xs">Reservar</button>
+                                                  @csrf
+                                                  <input type="hidden" name="bookable_type" value="hotel_room">
+                                                  <input type="hidden" name="bookable_id" value="{{ $room->id }}">
+                                                  <input type="hidden" name="description" value="{{ $hotel->name }} - {{ ucfirst($room->type) }}">
+                                                  <input type="hidden" name="price" value="{{ $room->price_per_night }}">
+                                                  <input type="hidden" name="quantity" value="1">
+                                                  <input type="date" name="start_date" class="border rounded px-2 py-1 text-xs w-28" required>
+                                                  <input type="date" name="end_date" class="border rounded px-2 py-1 text-xs w-28" required>
+                                                  <button type="submit" class="bg-indigo-600 text-white px-3 py-1.5 rounded-md text-xs">Reservar</button>
                                              </form>
                                             @else
                                             <span class="text-red-500 text-xs">No disponible</span>
                                             @endif
+                                            @else
+                                            <a href="{{ route('login') }}" class="text-indigo-600 hover:underline text-xs">Inicia sesión</a>
+                                            @endauth
                                         </td>
                                     </tr>
                                     @endforeach
@@ -84,6 +106,8 @@
                         @endif
                     </div>
                 </div>
+
+                @include('partials.reviews', ['service' => $hotel, 'userReview' => $userReview])
             </div>
         </div>
     </div>

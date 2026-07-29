@@ -30,7 +30,7 @@
                 <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                     <div class="h-48 bg-gray-200 flex items-center justify-center text-gray-400 text-sm">
                         @if($hotel->main_image)
-                        <img src="{{ $hotel->main_image }}" alt="{{ $hotel->name }}" class="w-full h-full object-cover">
+                        <img src="{{ str_starts_with($hotel->main_image, 'http') ? $hotel->main_image : asset('storage/' . $hotel->main_image) }}" alt="{{ $hotel->name }}" class="w-full h-full object-cover">
                         @else
                         Sin imagen
                         @endif

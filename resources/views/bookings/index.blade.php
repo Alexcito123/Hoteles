@@ -23,7 +23,7 @@
                                     </div>
                                     <div class="text-right">
                                         <span class="px-2 py-1 text-xs rounded {{ $booking->status == 'confirmed' ? 'bg-green-100 text-green-800' : ($booking->status == 'cancelled' ? 'bg-red-100 text-red-800' : ($booking->status == 'completed' ? 'bg-blue-100 text-blue-800' : 'bg-yellow-100 text-yellow-800')) }}">
-                                            {{ ucfirst($booking->status) }}
+                                            {{ $booking->status === 'paid' ? 'Pagada' : ($booking->status === 'confirmed' ? 'Confirmada' : ($booking->status === 'cancelled' ? 'Cancelada' : ($booking->status === 'pending' ? 'Pendiente' : ucfirst($booking->status)))) }}
                                         </span>
                                         <p class="text-lg font-bold mt-1">${{ number_format($booking->total, 2) }}</p>
                                     </div>

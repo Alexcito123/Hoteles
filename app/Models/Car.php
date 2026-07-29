@@ -29,7 +29,7 @@ class Car extends Model
 
     public function category()
     {
-        return $this->belongsTo(CarCategory::class);
+        return $this->belongsTo(CarCategory::class, 'car_category_id');
     }
 
     public function bookingItems()

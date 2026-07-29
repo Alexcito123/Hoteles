@@ -5,12 +5,13 @@
             <div class="flex">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}">
+                    <a href="{{ Auth::check() && Auth::user()->isAdmin() ? route('admin.dashboard') : route('dashboard') }}">
                         <x-application-logo class="block h-9 w-auto fill-current text-gray-800" />
                     </a>
                 </div>
 
                 <!-- Navigation Links -->
+                @if(!Auth::check() || !Auth::user()->isAdmin())
                 <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
                     <x-nav-link :href="route('flights.index')" :active="request()->routeIs('flights.*')">
                         {{ __('Vuelos') }}
@@ -24,17 +25,30 @@
                     <x-nav-link :href="route('packages.index')" :active="request()->routeIs('packages.*')">
                         {{ __('Paquetes') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('contact.create')" :active="request()->routeIs('contact.*')">
+                        {{ __('Contacto') }}
+                    </x-nav-link>
+                    @auth
                     <x-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*')">
                         {{ __('Mis Reservas') }}
                     </x-nav-link>
                     <x-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                         {{ __('Notificaciones') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('loyalty.index')" :active="request()->routeIs('loyalty.*')">
+                        {{ __('Mis Puntos') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('wishlist.index')" :active="request()->routeIs('wishlist.*')">
+                        {{ __('Favoritos') }}
+                    </x-nav-link>
+                    @endauth
                 </div>
+                @endif
             </div>
 
             <!-- Settings Dropdown -->
             <div class="hidden sm:flex sm:items-center sm:ms-6">
+                @auth
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">
@@ -49,22 +63,30 @@
                     </x-slot>
 
                     <x-slot name="content">
+                        @if(Auth::user()->isAdmin())
+                        <x-dropdown-link :href="route('admin.dashboard')">
+                            {{ __('Panel Admin') }}
+                        </x-dropdown-link>
+                        @else
                         <x-dropdown-link :href="route('profile.edit')">
                             {{ __('Profile') }}
                         </x-dropdown-link>
+                        @endif
 
-                        <!-- Authentication -->
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
 
                             <x-dropdown-link :href="route('logout')"
                                     onclick="event.preventDefault();
                                                 this.closest('form').submit();">
-                                {{ __('Log Out') }}
+                                {{ __('Cerrar Sesión') }}
                             </x-dropdown-link>
                         </form>
                     </x-slot>
                 </x-dropdown>
+                @else
+                <a href="{{ route('login') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">Iniciar Sesión</a>
+                @endauth
             </div>
 
             <!-- Hamburger -->
@@ -81,6 +103,7 @@
 
     <!-- Responsive Navigation Menu -->
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
+        @if(!Auth::check() || !Auth::user()->isAdmin())
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('flights.index')" :active="request()->routeIs('flights.*')">
                 {{ __('Vuelos') }}
@@ -94,15 +117,28 @@
             <x-responsive-nav-link :href="route('packages.index')" :active="request()->routeIs('packages.*')">
                 {{ __('Paquetes') }}
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('contact.create')" :active="request()->routeIs('contact.*')">
+                {{ __('Contacto') }}
+            </x-responsive-nav-link>
+            @auth
             <x-responsive-nav-link :href="route('bookings.index')" :active="request()->routeIs('bookings.*')">
                 {{ __('Mis Reservas') }}
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('notifications.index')" :active="request()->routeIs('notifications.*')">
                 {{ __('Notificaciones') }}
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('loyalty.index')" :active="request()->routeIs('loyalty.*')">
+                {{ __('Mis Puntos') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('wishlist.index')" :active="request()->routeIs('wishlist.*')">
+                {{ __('Favoritos') }}
+            </x-responsive-nav-link>
+            @endauth
         </div>
+        @endif
 
         <!-- Responsive Settings Options -->
+        @auth
         <div class="pt-4 pb-1 border-t border-gray-200">
             <div class="px-4">
                 <div class="font-medium text-base text-gray-800">{{ Auth::user()->name }}</div>
@@ -110,21 +146,31 @@
             </div>
 
             <div class="mt-3 space-y-1">
+                @if(Auth::user()->isAdmin())
+                <x-responsive-nav-link :href="route('admin.dashboard')">
+                    {{ __('Panel Admin') }}
+                </x-responsive-nav-link>
+                @else
                 <x-responsive-nav-link :href="route('profile.edit')">
                     {{ __('Profile') }}
                 </x-responsive-nav-link>
+                @endif
 
-                <!-- Authentication -->
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
 
                     <x-responsive-nav-link :href="route('logout')"
                             onclick="event.preventDefault();
                                         this.closest('form').submit();">
-                        {{ __('Log Out') }}
+                        {{ __('Cerrar Sesión') }}
                     </x-responsive-nav-link>
                 </form>
             </div>
         </div>
+        @else
+        <div class="pt-4 pb-1 border-t border-gray-200 px-4">
+            <a href="{{ route('login') }}" class="block text-sm font-medium text-indigo-600 hover:text-indigo-800">Iniciar Sesión</a>
+        </div>
+        @endauth
     </div>
 </nav>

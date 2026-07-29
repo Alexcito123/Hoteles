@@ -9,6 +9,9 @@ class NotificationController extends Controller
 {
     public function index()
     {
+        if (auth()->user()->isAdmin()) {
+            abort(403, 'Los administradores no tienen notificaciones de cliente.');
+        }
         $notifications = auth()->user()->notifications()->latest()->paginate(20);
         return view('notifications.index', compact('notifications'));
     }

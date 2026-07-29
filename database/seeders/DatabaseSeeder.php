@@ -12,6 +12,7 @@ use App\Models\CarCategory;
 use App\Models\Car;
 use App\Models\Package;
 use App\Models\PackageItem;
+use App\Models\ChatbotResponse;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -118,6 +119,119 @@ class DatabaseSeeder extends Seeder
             PackageItem::create(['package_id' => $pkg2->id, 'bookable_type' => Flight::class, 'bookable_id' => $vueloCDMX->id, 'quantity' => 1]);
             PackageItem::create(['package_id' => $pkg2->id, 'bookable_type' => HotelRoom::class, 'bookable_id' => $ejecutivaCity->id, 'quantity' => 1]);
             PackageItem::create(['package_id' => $pkg2->id, 'bookable_type' => Car::class, 'bookable_id' => $suvToyota->id, 'quantity' => 1]);
+        }
+
+        // Chatbot responses
+        $responses = [
+            [
+                'question' => 'Saludos',
+                'answer' => '¡Hola! 👋 Soy el asistente de TravelEasy. ¿En qué puedo ayudarte? Puedes preguntarme sobre reservas, cancelaciones, pagos, puntos o cualquier duda que tengas.',
+                'keywords' => ['hola', 'buenos días', 'buenas tardes', 'buenas noches', 'saludos', 'hey', 'qué tal', 'que tal', 'buen dia', 'buen día'],
+                'order' => 0,
+            ],
+            [
+                'question' => 'Gracias',
+                'answer' => '¡De nada! 😊 Me alegra poder ayudarte. Si tienes más preguntas, aquí estoy.',
+                'keywords' => ['gracias', 'thanks', 'thank you', 'muchas gracias', 'graci', 'agradezco'],
+                'order' => 0,
+            ],
+            [
+                'question' => 'Despedida',
+                'answer' => '¡Hasta luego! 👋 Que tengas un excelente día. Vuelve cuando necesites ayuda con tus viajes.',
+                'keywords' => ['adiós', 'adios', 'bye', 'chao', 'nos vemos', 'hasta luego', 'hasta pronto'],
+                'order' => 0,
+            ],
+            [
+                'question' => '¿Qué puedes hacer?',
+                'answer' => 'Puedo ayudarte con información sobre:<br><br>• <strong>Reservas</strong> — Cómo reservar vuelos, hoteles, autos y paquetes<br>• <strong>Cancelaciones</strong> — Políticas y cómo cancelar<br>• <strong>Pagos</strong> — Métodos y proceso de pago<br>• <strong>Cupones</strong> — Cómo aplicar descuentos<br>• <strong>Puntos TravelEasy</strong> — Cómo funcionan los niveles<br>• <strong>Facturas</strong> — Cómo obtener tu comprobante',
+                'keywords' => ['qué puedes hacer', 'que puedes hacer', 'ayuda', 'help', 'funciones', 'capacidades', 'servicios', 'info', 'qué haces', 'que haces', 'para qué sirves', 'para que sirves', 'para qué sirve', 'para que sirve', 'qué ofreces', 'que ofreces', 'cuál es tu función', 'cual es tu funcion', 'qué puedes hacer por mí', 'que puedes hacer por mi', 'dime qué haces', 'dime que haces', 'explica', 'explicame', 'explícame'],
+                'order' => 0,
+            ],
+            [
+                'question' => 'Ver reservas',
+                'answer' => '[accion]',
+                'keywords' => [
+                    'mis reservas', 'mis reservaciones', 'mis vuelos', 'mis hoteles',
+                    'ver reservas', 'ver mis reservas', 'mostrar reservas',
+                    'dime mis reservas', 'lista reservas', 'mis viajes',
+                    'reservas activas', 'qué reservas tengo', 'que reservas tengo',
+                    'a ver mis reservas', 'dime mis viajes', 'quiero ver mis reservas',
+                    'enséñame mis reservas', 'muéstrame mis reservas',
+                ],
+                'order' => 0, 'action' => 'show_bookings',
+            ],
+            [
+                'question' => 'Ver puntos',
+                'answer' => '[accion]',
+                'keywords' => [
+                    'mis puntos', 'mis puntos traveleasy', 'cuántos puntos tengo',
+                    'ver puntos', 'lealtad', 'puntos traveleasy',
+                    'cuantos puntos tengo', 'saldo de puntos',
+                ],
+                'order' => 0, 'action' => 'show_points',
+            ],
+            [
+                'question' => 'Ver perfil',
+                'answer' => '[accion]',
+                'keywords' => [
+                    'mis datos', 'mi perfil', 'mi cuenta', 'mis datos personales',
+                    'ver perfil', 'ver mi perfil', 'información de mi cuenta',
+                    'quién soy', 'quien soy', 'datos de mi cuenta',
+                ],
+                'order' => 0, 'action' => 'show_profile',
+            ],
+            [
+                'question' => '¿Cómo cancelar una reserva?',
+                'answer' => 'Para cancelar una reserva, ve a <strong>Mis Reservas</strong>, selecciona la reserva que deseas cancelar y haz clic en "Cancelar Reserva". Ingresa el motivo y confirma. Recibirás un correo de confirmación.',
+                'keywords' => ['cancelar', 'cancelación', 'cancelacion', 'anular', 'cancel'],
+                'order' => 1,
+            ],
+            [
+                'question' => '¿Qué métodos de pago aceptan?',
+                'answer' => 'Aceptamos pagos con tarjetas de crédito y débito (Visa, MasterCard, American Express). El pago se procesa de forma segura durante el checkout.',
+                'keywords' => ['pago', 'pagar', 'tarjeta', 'crédito', 'credito', 'débito', 'debito', 'método', 'metodo'],
+                'order' => 2,
+            ],
+            [
+                'question' => '¿Cómo aplico un cupón de descuento?',
+                'answer' => 'Durante el checkout, en el resumen de tu reserva verás una sección "¿Tienes un cupón?" donde puedes ingresar el código y hacer clic en "Aplicar". El descuento se reflejará automáticamente.',
+                'keywords' => ['cupón', 'cupon', 'descuento', 'código', 'codigo', 'promo', 'coupon'],
+                'order' => 3,
+            ],
+            [
+                'question' => '¿Cómo funcionan los puntos TravelEasy?',
+                'answer' => 'Ganas puntos por cada reserva. El programa tiene 3 niveles: <strong>Bronce</strong> (0-499 pts), <strong>Plata</strong> (500-1999 pts) y <strong>Oro</strong> (2000+ pts).',
+                'keywords' => ['cómo funcionan los puntos', 'como funcionan los puntos', 'niveles', 'bronce', 'plata', 'oro'],
+                'order' => 4,
+            ],
+            [
+                'question' => '¿Puedo modificar mi reserva?',
+                'answer' => 'Actualmente no contamos con modificación directa de reservas. Te recomendamos cancelar la reserva existente y crear una nueva con los datos actualizados.',
+                'keywords' => ['modificar', 'cambiar', 'cambio', 'modificación', 'modificacion', 'editar', 'actualizar'],
+                'order' => 5,
+            ],
+            [
+                'question' => '¿Cómo obtengo mi factura?',
+                'answer' => 'Una vez confirmado el pago, la factura se genera automáticamente. Puedes verla y descargarla en PDF desde la página de detalle de tu reserva en "Mis Reservas", en la sección de pago.',
+                'keywords' => ['factura', 'facturar', 'facturación', 'facturacion', 'invoice', 'pdf', 'comprobante'],
+                'order' => 6,
+            ],
+            [
+                'question' => 'Política de reembolso',
+                'answer' => 'Las cancelaciones realizadas dentro de las primeras 24 horas tienen reembolso completo. Después de ese período, aplica una penalización del 15% del total.',
+                'keywords' => ['reembolso', 'reembolsar', 'devolución', 'devolucion', 'política', 'politica', 'penalización', 'penalizacion'],
+                'order' => 7,
+            ],
+            [
+                'question' => '¿Cómo creo una cuenta?',
+                'answer' => 'Haz clic en "Iniciar Sesión" en la esquina superior derecha y selecciona "Registrarse". Completa tus datos y crea una contraseña.',
+                'keywords' => ['registro', 'registrarse', 'cuenta', 'crear cuenta', 'registrar', 'register', 'sign up'],
+                'order' => 8,
+            ],
+        ];
+
+        foreach ($responses as $data) {
+            ChatbotResponse::updateOrCreate(['question' => $data['question']], $data);
         }
     }
 }

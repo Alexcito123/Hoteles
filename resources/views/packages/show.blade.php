@@ -7,13 +7,27 @@
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white rounded-xl shadow-sm overflow-hidden">
                 @if($package->image)
-                <img src="{{ $package->image }}" class="w-full h-72 object-cover">
+                <img src="{{ str_starts_with($package->image, 'http') ? $package->image : asset('storage/' . $package->image) }}" class="w-full h-72 object-cover">
                 @else
                 <div class="w-full h-72 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-6xl font-bold">P</div>
                 @endif
 
                 <div class="p-6">
-                    <h1 class="text-3xl font-bold mb-4">{{ $package->name }}</h1>
+                    <div class="flex justify-between items-start mb-4">
+                        <h1 class="text-3xl font-bold">{{ $package->name }}</h1>
+                        @auth
+                            @unless(Auth::user()->isAdmin())
+                            <form action="{{ route('wishlist.toggle') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="wishlistable_type" value="App\Models\Package">
+                                <input type="hidden" name="wishlistable_id" value="{{ $package->id }}">
+                                <button type="submit" class="text-2xl hover:scale-110 transition-transform" title="{{ $wishlisted ? 'Quitar de favoritos' : 'Añadir a favoritos' }}">
+                                    {{ $wishlisted ? '❤️' : '🤍' }}
+                                </button>
+                            </form>
+                            @endunless
+                        @endauth
+                    </div>
 
                     <div class="flex items-center gap-3 mb-6">
                         <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full font-medium text-sm">
@@ -86,6 +100,9 @@
 
                     <div class="mt-8">
                         @auth
+                        @if(Auth::user()->isAdmin())
+                        <p class="text-center text-gray-500 py-3">Los administradores no pueden realizar reservas.</p>
+                        @else
                         <form action="{{ route('checkout') }}" method="POST">
                             @csrf
                             <input type="hidden" name="package_id" value="{{ $package->id }}">
@@ -94,6 +111,7 @@
                                 Reservar Paquete - ${{ number_format($package->total_price, 2) }}
                             </button>
                         </form>
+                        @endif
                         @else
                         <a href="{{ route('login') }}" class="block w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold text-lg text-center hover:bg-indigo-700 transition">
                             Inicia sesión para reservar

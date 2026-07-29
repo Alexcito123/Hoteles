@@ -66,6 +66,10 @@
                             <h4 class="font-medium">Reservas</h4>
                             <p class="text-sm text-gray-500">Ver todas las reservas</p>
                         </a>
+                        <a href="{{ route('admin.invoices.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
+                            <h4 class="font-medium">Facturas</h4>
+                            <p class="text-sm text-gray-500">Gestionar facturas</p>
+                        </a>
                         <a href="{{ route('admin.airlines.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
                             <h4 class="font-medium">Aerolíneas</h4>
                             <p class="text-sm text-gray-500">Gestionar aerolíneas</p>
@@ -77,6 +81,26 @@
                         <a href="{{ route('admin.hotel-rooms.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
                             <h4 class="font-medium">Habitaciones</h4>
                             <p class="text-sm text-gray-500">Gestionar habitaciones</p>
+                        </a>
+                        <a href="{{ route('admin.users.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
+                            <h4 class="font-medium">Usuarios</h4>
+                            <p class="text-sm text-gray-500">Gestionar usuarios</p>
+                        </a>
+                        <a href="{{ route('admin.contact-messages.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
+                            <h4 class="font-medium">Mensajes</h4>
+                            <p class="text-sm text-gray-500">Mensajes de contacto</p>
+                        </a>
+                        <a href="{{ route('admin.coupons.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
+                            <h4 class="font-medium">Cupones</h4>
+                            <p class="text-sm text-gray-500">Gestionar descuentos</p>
+                        </a>
+                        <a href="{{ route('admin.chatbot-responses.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
+                            <h4 class="font-medium">Chatbot</h4>
+                            <p class="text-sm text-gray-500">Respuestas automáticas</p>
+                        </a>
+                        <a href="{{ route('admin.reviews.index') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
+                            <h4 class="font-medium">Reseñas</h4>
+                            <p class="text-sm text-gray-500">Gestionar reseñas</p>
                         </a>
                         <a href="{{ route('admin.reports') }}" class="block p-4 border rounded-lg hover:bg-gray-50">
                             <h4 class="font-medium">Reportes</h4>

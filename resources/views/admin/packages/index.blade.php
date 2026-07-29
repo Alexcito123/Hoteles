@@ -17,6 +17,7 @@
                     <table class="w-full text-sm">
                         <thead class="bg-gray-50">
                             <tr>
+                                <th class="px-6 py-3 text-left">Imagen</th>
                                 <th class="px-6 py-3 text-left">Nombre</th>
                                 <th class="px-6 py-3 text-left">Descripción</th>
                                 <th class="px-6 py-3 text-left">% Dscto</th>
@@ -30,6 +31,11 @@
                         <tbody class="divide-y divide-gray-200">
                             @foreach($packages as $package)
                             <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4">
+                                    @if($package->image)
+                                        <img src="{{ str_starts_with($package->image, 'http') ? $package->image : asset('storage/' . $package->image) }}" class="h-10 w-10 object-cover rounded">
+                                    @endif
+                                </td>
                                 <td class="px-6 py-4 font-medium">{{ $package->name }}</td>
                                 <td class="px-6 py-4 text-gray-500">{{ Str::limit($package->description, 50) }}</td>
                                 <td class="px-6 py-4">{{ $package->discount_percentage ? $package->discount_percentage . '%' : '-' }}</td>
@@ -45,17 +51,17 @@
                                 </td>
                                 <td class="px-6 py-4 flex gap-2">
                                     <a href="{{ route('admin.packages.edit', $package) }}" class="text-indigo-600 hover:text-indigo-900">Editar</a>
-                                    <form action="{{ route('admin.packages.destroy', $package) }}" method="POST" onsubmit="return confirm('¿Eliminar este paquete?')">
+                                    <form action="{{ route('admin.packages.destroy', $package) }}" method="POST" id="delete-package-{{ $package->id }}">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="text-red-600 hover:text-red-900">Eliminar</button>
+                                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-delete-package-{{ $package->id }}')" class="text-red-600 hover:text-red-900">Eliminar</button>
                                     </form>
+                                    <x-confirm-modal name="confirm-delete-package-{{ $package->id }}" message="¿Eliminar este paquete?" formId="delete-package-{{ $package->id }}" />
                                 </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <div class="p-6">{{ $packages->links() }}</div>
             </div>
         </div>
     </div>

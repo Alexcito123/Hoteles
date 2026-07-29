@@ -9,6 +9,11 @@
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6 mb-6">
                 <h3 class="text-xl font-bold mb-4">{{ $hotel->name }}</h3>
+                @if($hotel->main_image)
+                <div class="mb-4">
+                    <img src="{{ str_starts_with($hotel->main_image, 'http') ? $hotel->main_image : asset('storage/' . $hotel->main_image) }}" class="w-full h-48 object-cover rounded">
+                </div>
+                @endif
                 <p><strong>Ciudad:</strong> {{ $hotel->city }}, {{ $hotel->country }}</p>
                 <p><strong>Dirección:</strong> {{ $hotel->address }}</p>
                 <p><strong>Estrellas:</strong> {{ str_repeat('★', $hotel->stars) }}</p>

@@ -5,7 +5,7 @@
     <div class="py-12">
         <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <form action="{{ route('admin.airlines.store') }}" method="POST">
+                <form action="{{ route('admin.airlines.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="mb-4">
                         <label class="block text-sm font-medium mb-1">Nombre</label>
@@ -20,6 +20,11 @@
                     <div class="mb-4">
                         <label class="block text-sm font-medium mb-1">País</label>
                         <input type="text" name="country" value="{{ old('country') }}" class="w-full border rounded-md px-3 py-2">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium mb-1">Logo</label>
+                        <input type="file" name="logo" accept="image/*" class="w-full border rounded-md px-3 py-2">
+                        @error('logo') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="mb-4">
                         <label class="flex items-center">

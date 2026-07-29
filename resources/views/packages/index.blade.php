@@ -10,7 +10,7 @@
                 @foreach($packages as $package)
                 <div class="bg-white rounded-xl shadow-sm overflow-hidden border hover:shadow-md transition">
                     @if($package->image)
-                    <img src="{{ $package->image }}" class="w-full h-48 object-cover">
+                    <img src="{{ str_starts_with($package->image, 'http') ? $package->image : asset('storage/' . $package->image) }}" class="w-full h-48 object-cover">
                     @else
                     <div class="w-full h-48 bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-4xl font-bold">P</div>
                     @endif

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Package;
+use App\Models\Wishlist;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class PackageController extends Controller
 {
@@ -20,6 +22,10 @@ class PackageController extends Controller
         }
         $package->load('items.bookable');
         $individualTotal = $package->regular_price;
-        return view('packages.show', compact('package', 'individualTotal'));
+        $wishlisted = Auth::check() && Wishlist::where('user_id', Auth::id())
+            ->where('wishlistable_type', Package::class)
+            ->where('wishlistable_id', $package->id)
+            ->exists();
+        return view('packages.show', compact('package', 'individualTotal', 'wishlisted'));
     }
 }

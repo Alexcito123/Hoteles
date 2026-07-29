@@ -9,6 +9,7 @@ use App\Models\Flight;
 use App\Models\HotelRoom;
 use App\Models\Car;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PackageController extends Controller
 {
@@ -34,13 +35,17 @@ class PackageController extends Controller
             'total_price' => 'required|numeric|min:0',
             'regular_price' => 'required|numeric|min:0',
             'discount_percentage' => 'nullable|numeric|min:0|max:100',
-            'image' => 'nullable|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'highlights' => 'nullable|string',
             'is_active' => 'boolean',
             'flight_id' => 'nullable|exists:flights,id',
             'hotel_room_id' => 'nullable|exists:hotel_rooms,id',
             'car_id' => 'nullable|exists:cars,id',
         ]);
+
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')->store('images/packages', 'public');
+        }
 
         $package = Package::create([
             'name' => $validated['name'],
@@ -110,13 +115,25 @@ class PackageController extends Controller
             'total_price' => 'required|numeric|min:0',
             'regular_price' => 'required|numeric|min:0',
             'discount_percentage' => 'nullable|numeric|min:0|max:100',
-            'image' => 'nullable|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'highlights' => 'nullable|string',
             'is_active' => 'boolean',
             'flight_id' => 'nullable|exists:flights,id',
             'hotel_room_id' => 'nullable|exists:hotel_rooms,id',
             'car_id' => 'nullable|exists:cars,id',
         ]);
+
+        if ($request->hasFile('image')) {
+            if ($package->image) {
+                Storage::disk('public')->delete($package->image);
+            }
+            $validated['image'] = $request->file('image')->store('images/packages', 'public');
+        }
+
+        if ($request->has('remove_image') && $package->image) {
+            Storage::disk('public')->delete($package->image);
+            $validated['image'] = null;
+        }
 
         $package->update([
             'name' => $validated['name'],
@@ -163,6 +180,9 @@ class PackageController extends Controller
 
     public function destroy(Package $package)
     {
+        if ($package->image) {
+            Storage::disk('public')->delete($package->image);
+        }
         $package->items()->delete();
         $package->delete();
 

@@ -6,7 +6,7 @@
     <div class="py-12">
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <form action="{{ route('admin.packages.store') }}" method="POST">
+                <form action="{{ route('admin.packages.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
                     <div class="mb-4">
@@ -35,8 +35,9 @@
                     </div>
 
                     <div class="mb-4">
-                        <label class="block text-sm font-medium mb-1">Imagen (URL)</label>
-                        <input type="text" name="image" value="{{ old('image') }}" class="w-full border rounded-md px-3 py-2">
+                        <label class="block text-sm font-medium mb-1">Imagen</label>
+                        <input type="file" name="image" accept="image/*" class="w-full border rounded-md px-3 py-2">
+                        @error('image') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="mb-4">

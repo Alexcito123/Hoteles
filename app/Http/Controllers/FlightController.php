@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Airline;
 use App\Models\Flight;
+use App\Models\Review;
+use App\Models\Wishlist;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class FlightController extends Controller
 {
@@ -39,7 +42,17 @@ class FlightController extends Controller
 
     public function show(Flight $flight)
     {
-        $flight->load('airline');
-        return view('flights.show', compact('flight'));
+        $flight->load('airline', 'reviews.user');
+        $userReview = Auth::check()
+            ? Review::where('user_id', Auth::id())
+                ->where('reviewable_type', get_class($flight))
+                ->where('reviewable_id', $flight->id)
+                ->first()
+            : null;
+        $wishlisted = Auth::check() && Wishlist::where('user_id', Auth::id())
+            ->where('wishlistable_type', Flight::class)
+            ->where('wishlistable_id', $flight->id)
+            ->exists();
+        return view('flights.show', compact('flight', 'userReview', 'wishlisted'));
     }
 }

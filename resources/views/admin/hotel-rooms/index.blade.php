@@ -30,18 +30,16 @@
                                 <td class="py-2">{{ $room->available_rooms }}</td>
                                 <td class="py-2 text-right">
                                     <a href="{{ route('admin.hotel-rooms.edit', $room) }}" class="text-indigo-600 hover:text-indigo-900">Editar</a>
-                                    <form action="{{ route('admin.hotel-rooms.destroy', $room) }}" method="POST" class="inline ml-2" onsubmit="return confirm('¿Eliminar?')">
+                                    <form action="{{ route('admin.hotel-rooms.destroy', $room) }}" method="POST" class="inline ml-2" id="delete-room-{{ $room->id }}">
                                         @csrf @method('DELETE')
-                                        <button class="text-red-600 hover:text-red-900">Eliminar</button>
+                                        <button type="button" x-data x-on:click.prevent="$dispatch('open-modal', 'confirm-delete-room-{{ $room->id }}')" class="text-red-600 hover:text-red-900">Eliminar</button>
                                     </form>
+                                    <x-confirm-modal name="confirm-delete-room-{{ $room->id }}" message="¿Eliminar?" formId="delete-room-{{ $room->id }}" />
                                 </td>
                             </tr>
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="mt-4">
-                        {{ $rooms->links() }}
-                    </div>
                 </div>
             </div>
         </div>

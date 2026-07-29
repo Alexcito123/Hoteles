@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Car;
+use App\Models\CarCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class CarController extends Controller
 {
@@ -33,13 +35,17 @@ class CarController extends Controller
             'price_per_day' => 'required|numeric|min:0',
             'transmission' => 'required|in:manual,automatic',
             'seats' => 'required|integer|min:1',
-            'image' => 'nullable|string|max:500',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'available_units' => 'required|integer|min:0',
             'location' => 'required|string|max:255',
             'is_active' => 'nullable|boolean',
         ]);
 
         $validated['is_active'] = $request->boolean('is_active');
+
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')->store('images/cars', 'public');
+        }
 
         Car::create($validated);
 
@@ -67,13 +73,25 @@ class CarController extends Controller
             'price_per_day' => 'required|numeric|min:0',
             'transmission' => 'required|in:manual,automatic',
             'seats' => 'required|integer|min:1',
-            'image' => 'nullable|string|max:500',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'available_units' => 'required|integer|min:0',
             'location' => 'required|string|max:255',
             'is_active' => 'nullable|boolean',
         ]);
 
         $validated['is_active'] = $request->boolean('is_active');
+
+        if ($request->hasFile('image')) {
+            if ($car->image) {
+                Storage::disk('public')->delete($car->image);
+            }
+            $validated['image'] = $request->file('image')->store('images/cars', 'public');
+        }
+
+        if ($request->has('remove_image') && $car->image) {
+            Storage::disk('public')->delete($car->image);
+            $validated['image'] = null;
+        }
 
         $car->update($validated);
 
@@ -82,6 +100,9 @@ class CarController extends Controller
 
     public function destroy(Car $car)
     {
+        if ($car->image) {
+            Storage::disk('public')->delete($car->image);
+        }
         $car->delete();
 
         return redirect()->route('admin.cars.index')->with('success', 'Auto eliminado correctamente.');

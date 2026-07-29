@@ -18,11 +18,6 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'name',
         'email',
@@ -31,21 +26,11 @@ class User extends Authenticatable
         'phone',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -79,8 +64,38 @@ class User extends Authenticatable
         return $this->hasMany(PointTransaction::class);
     }
 
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
     public function isAdmin()
     {
         return $this->role === 'admin';
+    }
+
+    public function currentTier(): string
+    {
+        return $this->loyaltyPoint?->tier ?? LoyaltyPoint::TIER_BRONZE;
+    }
+
+    public function tierBadge(): string
+    {
+        return match ($this->currentTier()) {
+            LoyaltyPoint::TIER_BRONZE => 'Bronce',
+            LoyaltyPoint::TIER_SILVER => 'Plata',
+            LoyaltyPoint::TIER_GOLD => 'Oro',
+            default => 'Bronce',
+        };
+    }
+
+    public function tierColor(): string
+    {
+        return match ($this->currentTier()) {
+            LoyaltyPoint::TIER_BRONZE => '#CD7F32',
+            LoyaltyPoint::TIER_SILVER => '#A0A0A0',
+            LoyaltyPoint::TIER_GOLD => '#FFD700',
+            default => '#CD7F32',
+        };
     }
 }

@@ -5,7 +5,7 @@
     <div class="py-12">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                <form action="{{ route('admin.hotels.store') }}" method="POST">
+                <form action="{{ route('admin.hotels.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="grid grid-cols-2 gap-4">
                         <div class="mb-4">
@@ -39,8 +39,8 @@
                             @error('country') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div class="mb-4">
-                            <label class="block text-sm font-medium mb-1">Imagen Principal (URL)</label>
-                            <input type="text" name="main_image" value="{{ old('main_image') }}" class="w-full border rounded-md px-3 py-2">
+                            <label class="block text-sm font-medium mb-1">Imagen Principal</label>
+                            <input type="file" name="main_image" accept="image/*" class="w-full border rounded-md px-3 py-2">
                             @error('main_image') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
                         </div>
                         <div class="mb-4 col-span-2">
